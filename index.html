@@ -265,7 +265,7 @@
     async function fetchBookingsFromServer() {
       if (!API_URL || API_URL.includes('วาง_WEB_APP_URL')) return;
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(`${API_URL}?t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.ok && Array.isArray(data.bookings)) {
           state.bookings = data.bookings
@@ -348,30 +348,6 @@
         console.error('Failed to save bookings', e);
       }
     }
-
-
-    function loadBookings() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          const mock = createInitialMockBookings();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(mock));
-          return mock;
-        }
-        return JSON.parse(raw);
-      } catch (e) {
-        return createInitialMockBookings();
-      }
-    }
-
-    function saveBookings(list) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      } catch (e) {
-        console.error('Failed to save bookings', e);
-      }
-    }
-
     // Application reactive state
     const state = {
       mode: 'customer', // 'customer' | 'admin'
@@ -606,6 +582,7 @@
 
       state.bookings.unshift(newBooking);
       saveBookings(state.bookings);
+      saveBookingToServer(newBooking);
       state.lastConfirmedBooking = newBooking;
       state.step = 5;
       render();
@@ -618,6 +595,7 @@
       if (!target) return;
       target.status = newStatus;
       saveBookings(state.bookings);
+      updateStatusOnServer(bookingId, newStatus);
       render();
       const labelMap = { confirmed: 'ยืนยันแล้ว', completed: 'เสร็จสิ้น', cancelled: 'ยกเลิกคิว' };
       showToast(`อัปเดตคิว ${bookingId} เป็น "${labelMap[newStatus]}"`);
